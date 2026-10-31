@@ -7,4 +7,4 @@ Primo nucleo funzionante.
 - Artefatti copiati nella run con manifest SHA-256 e comando `verify`.
 - Metriche di qualità: righe, complessità approssimata, duplicazioni (testo e JSON).
 - CLI con `--help`, mini harness di test nostro, script `build.sh` e `build.ps1`.
-- CI transitoria su GitHub Actions (Linux, Windows, macOS).
+- CI transitoria su GitHub Actions (solo Linux per contenere i minuti; Windows verificato in locale con build.ps1).
