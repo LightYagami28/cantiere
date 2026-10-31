@@ -1,0 +1,13 @@
+# Pipeline di esempio: compila Cantiere stesso e conserva un artefatto con hash.
+# Uso (dalla radice): java -jar out/cantiere.jar run examples/ci.cantiere
+pipeline cantiere-ci
+timeout 600
+
+step versione-java
+  run java -version
+
+step compila
+  timeout 300
+  run javac --release 25 -d out/classes src/main/java/cantiere/*.java
+
+artifact out/classes/cantiere/Main.class
