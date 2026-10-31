@@ -1,40 +1,65 @@
 # Cantiere
 
 Sistema proprietario di **integrazione continua e qualità del codice** di Light:
-sostituisce GitHub Actions e SonarQube Cloud. Codice tutto nostro, per Windows, Linux
-e macOS. Prodotto indipendente al servizio di tutti i progetti.
+sostituisce GitHub Actions e SonarQube Cloud. Codice tutto nostro (solo JDK), per Windows,
+Linux e macOS. Prodotto indipendente al servizio di tutti i progetti.
 
-Stato: progetto. Nessun codice ancora.
+**Stato: nucleo 0.1.0 funzionante.** Disponibile oggi: formato pipeline nostro, esecutore
+locale isolato in cartella con limiti di tempo e log, artefatti con hash SHA-256 e
+verifica, prime metriche di qualità (righe, complessità approssimata, duplicazioni).
+Tutto il resto di questo documento è roadmap: vedi `SPEC.md`.
 
-## Integrazione continua (al posto di GitHub Actions)
-- **Pipeline** descritte in un formato nostro, versionate in Trama insieme al codice.
-- **Esecutori** sul PC di Light, sul Proxmox e su macchine Windows/Linux/macOS, con
-  isolamento (cartelle e utenti dedicati, limiti di risorse).
-- **Build ermetiche e riproducibili**: stessi ingressi → stesso risultato, verificato.
-- **Cache** condivisa per contenuto (immutabile, come Trama).
-- **Artefatti firmati** e rilasci collegati alla distribuzione delle mod.
-- **Avvio** da Trama (nuove modifiche, coda d'integrazione), da orario o a mano.
-- **Test di gioco automatici**: server e client Minecraft avviati, screenshot
-  confrontati, prestazioni misurate.
-- **Segreti delle pipeline** cifrati con la crittografia nostra, mai nei log.
+## Requisiti
+JDK 25 (Temurin 25.0.5 LTS provato). Nessuna libreria di terzi, nessun Gradle/Maven.
 
-## Qualità del codice (al posto di SonarQube Cloud)
-- Analizzatori nostri: complessità, duplicazioni, codice morto, convenzioni,
-  manutenibilità, copertura dei test, regressioni di prestazioni.
-- **Soglie di qualità** per progetto e per cartella: una modifica che peggiora oltre
-  la soglia non entra.
-- Storico delle metriche, tendenze e cruscotto.
-- Risultati mostrati in Vaglio durante la revisione.
+## Costruzione e test
+```
+./build.sh          # Linux, macOS, Git Bash
+./build.ps1         # Windows
+```
+Compila in `out/classes`, crea `out/cantiere.jar` e lancia i test.
 
-## Collegamenti
-- **Trama**: riceve gli eventi e comunica l'esito alla coda d'integrazione.
-- **Vaglio**: mostra test, qualità e prestazioni nella revisione.
-- **Sentinella**: controllo di sicurezza obbligatorio in ogni pipeline.
-- **Bastione**: prove di build riproducibili, test e rilasci per la conformità.
+## Uso
+```
+java -jar out/cantiere.jar --help
+java -jar out/cantiere.jar run examples/ci.cantiere [--dir <sorgenti>] [--out <cartella>]
+java -jar out/cantiere.jar verify .cantiere/runs/<run>
+java -jar out/cantiere.jar quality src [--json]
+```
+Pipeline di esempio (`examples/ci.cantiere`):
+```
+pipeline cantiere-ci
+timeout 600
+step compila
+  timeout 300
+  run javac --release 25 -d out/classes src/main/java/cantiere/*.java
+artifact out/classes/cantiere/Main.class
+```
+Ogni esecuzione crea una cartella con `log.txt`, `result.txt`, `work/`, `artifacts/` e
+`manifest.sha256`. Codici d'uscita: 0 ok, 1 fallimento, 2 uso errato.
 
-## Moduli previsti
-`cantiere-pipeline` (formato e motore), `cantiere-esecutori`, `cantiere-cache`,
-`cantiere-artefatti`, `cantiere-qualita`, `cantiere-test-gioco`, `cantiere-segreti`,
-`cantiere-web`, `cantiere-cli`.
+## Configurazione
+Nessuna variabile d'ambiente: tutto passa dalla riga di comando e dal file pipeline.
 
-Licenza: proprietaria, tutti i diritti riservati a Light.
+## Documentazione
+`SPEC.md` (formati, CLI, sicurezza, limiti, roadmap), `docs/architettura.md`,
+`docs/sviluppo.md`, `SECURITY.md`, `CHANGELOG.md`.
+
+## Visione (roadmap)
+### Integrazione continua (al posto di GitHub Actions)
+- Pipeline versionate in Trama insieme al codice.
+- Esecutori su PC, Proxmox e macchine Windows/Linux/macOS, con utenti dedicati e limiti di risorse.
+- Build ermetiche e riproducibili; cache per contenuto; artefatti firmati.
+- Avvio da Trama, da orario o a mano; test di gioco automatici; segreti cifrati.
+
+### Qualità del codice (al posto di SonarQube Cloud)
+- Codice morto, convenzioni, manutenibilità, copertura, regressioni di prestazioni.
+- Soglie di qualità per progetto e per cartella; storico, tendenze e cruscotto.
+- Risultati in Vaglio durante la revisione.
+
+### Collegamenti
+Trama (eventi e coda d'integrazione), Vaglio (revisione), Sentinella (controllo di
+sicurezza obbligatorio), Bastione (prove di build riproducibili).
+
+## Licenza
+Proprietaria, tutti i diritti riservati a Light. Vedi `LICENSE`.
