@@ -1,0 +1,45 @@
+name: SonarCloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze code quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Download JaCoCo
+        env:
+          JACOCO_VERSION: 0.8.13
+        run: |
+          mkdir -p out/tools
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/${JACOCO_VERSION}/org.jacoco.agent-${JACOCO_VERSION}-runtime.jar" \
+            --output out/tools/jacoco-agent.jar
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://repo1.maven.org/maven2/org/jacoco/org.jacoco.cli/${JACOCO_VERSION}/org.jacoco.cli-${JACOCO_VERSION}-nodeps.jar" \
+            --output out/tools/jacoco-cli.jar
+      - name: Build, test, and generate coverage
+        run: |
+          mkdir -p out/classes out/test-classes
+          javac --release 25 -Xlint:all -Werror -encoding UTF-8 -d out/classes $(find src/main/java -name '*.java')
+          javac --release 25 -Xlint:all -Werror -encoding UTF-8 -cp out/classes -d out/test-classes $(find src/test/java -name '*.java')
+          java -javaagent:out/tools/jacoco-agent.jar=destfile=out/jacoco.exec -cp out/test-classes:out/classes cantiere.Tests
+          java -jar out/tools/jacoco-cli.jar report out/jacoco.exec --classfiles out/classes --sourcefiles src/main/java --xml out/jacoco.xml
+      - name: SonarCloud Scan
+        uses: sonarsource/sonarcloud-github-action@v4.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
