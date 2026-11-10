@@ -17,7 +17,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
           java-version: '25'
@@ -40,6 +40,6 @@ jobs:
           java -javaagent:out/tools/jacoco-agent.jar=destfile=out/jacoco.exec -cp out/test-classes:out/classes cantiere.Tests
           java -jar out/tools/jacoco-cli.jar report out/jacoco.exec --classfiles out/classes --sourcefiles src/main/java --xml out/jacoco.xml
       - name: SonarCloud Scan
-        uses: sonarsource/sonarcloud-github-action@v4.0.0
+        uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
