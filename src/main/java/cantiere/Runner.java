@@ -87,16 +87,21 @@ public final class Runner {
             if (proc.waitFor(limitSec, TimeUnit.SECONDS)) {
                 return proc.exitValue() == 0 ? "ok" : "codice " + proc.exitValue();
             }
-            proc.descendants().forEach(ProcessHandle::destroyForcibly);
-            proc.destroyForcibly();
-            proc.waitFor();
+            killTree(proc);
             return "timeout dopo " + limitSec + " s";
         } catch (InterruptedException e) {
-            proc.descendants().forEach(ProcessHandle::destroyForcibly);
-            proc.destroyForcibly();
+            killTree(proc);
             Thread.currentThread().interrupt();
             return "interrotto";
         }
+    }
+
+    /** Uccide il processo e i suoi discendenti e aspetta che siano usciti (i file di log tornano liberi). */
+    private static void killTree(Process proc) {
+        List<ProcessHandle> tree = new ArrayList<>(proc.descendants().toList());
+        tree.add(proc.toHandle());
+        tree.forEach(ProcessHandle::destroyForcibly);
+        tree.forEach(h -> h.onExit().join());
     }
 
     /** Copia gli artefatti in artifacts/ e scrive manifest.sha256 ("hash  percorso", ordinato). */
