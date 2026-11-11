@@ -56,15 +56,16 @@ public final class Runner {
         return new Result(runDir, status.equals("ok"), status);
     }
 
-    private static String runStep(Pipeline.Step s, Path work, Path log, long limitSec) throws IOException {
-        Path script = work.resolve(".tmp").resolve(WINDOWS ? "step.cmd" : "step.sh");
-        Files.writeString(script, (WINDOWS ? "@echo off\r\n" : "") + s.run() + "\n");
-        List<String> cmd = WINDOWS
-                ? List.of("cmd.exe", "/d", "/c", script.toString())
-                : List.of("sh", script.toString());
-        ProcessBuilder pb = new ProcessBuilder(cmd).directory(work.toFile()).redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
-        Map<String, String> env = pb.environment();
+    static String scriptName(boolean windows) { return windows ? "step.cmd" : "step.sh"; }
+
+    static String scriptText(boolean windows, String run) { return (windows ? "@echo off\r\n" : "") + run + "\n"; }
+
+    static List<String> command(boolean windows, Path script) {
+        return windows ? List.of("cmd.exe", "/d", "/c", script.toString()) : List.of("sh", script.toString());
+    }
+
+    /** Lascia nell'ambiente solo le variabili ammesse e punta le cartelle personali alla cartella temporanea. */
+    static void sanitize(Map<String, String> env, String tmp) {
         Map<String, String> old = new TreeMap<>(String.CASE_INSENSITIVE_ORDER); // su Windows "Path" = "PATH"
         old.putAll(env);
         env.clear();
@@ -72,22 +73,35 @@ public final class Runner {
             String v = old.get(k);
             if (v != null) env.put(k, v);
         }
-        String tmp = work.resolve(".tmp").toString();
         for (String k : List.of("HOME", "TMPDIR", "TEMP", "TMP", "USERPROFILE")) env.put(k, tmp);
+    }
+
+    private static String runStep(Pipeline.Step s, Path work, Path log, long limitSec) throws IOException {
+        Path script = work.resolve(".tmp").resolve(scriptName(WINDOWS));
+        Files.writeString(script, scriptText(WINDOWS, s.run()));
+        ProcessBuilder pb = new ProcessBuilder(command(WINDOWS, script)).directory(work.toFile()).redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
+        sanitize(pb.environment(), work.resolve(".tmp").toString());
         Process proc = pb.start();
         try {
             if (proc.waitFor(limitSec, TimeUnit.SECONDS)) {
                 return proc.exitValue() == 0 ? "ok" : "codice " + proc.exitValue();
             }
-            proc.descendants().forEach(ProcessHandle::destroyForcibly);
-            proc.destroyForcibly();
-            proc.waitFor();
+            killTree(proc);
             return "timeout dopo " + limitSec + " s";
         } catch (InterruptedException e) {
-            proc.destroyForcibly();
+            killTree(proc);
             Thread.currentThread().interrupt();
             return "interrotto";
         }
+    }
+
+    /** Uccide il processo e i suoi discendenti e aspetta che siano usciti (i file di log tornano liberi). */
+    private static void killTree(Process proc) {
+        List<ProcessHandle> tree = new ArrayList<>(proc.descendants().toList());
+        tree.add(proc.toHandle());
+        tree.forEach(ProcessHandle::destroyForcibly);
+        tree.forEach(h -> h.onExit().join());
     }
 
     /** Copia gli artefatti in artifacts/ e scrive manifest.sha256 ("hash  percorso", ordinato). */

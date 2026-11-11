@@ -194,6 +194,147 @@ public final class Tests {
             rm(src);
             rm(runs);
         });
+        test("pipeline: righe incomplete e run doppio", () -> {
+            throwsIae("manca il valore", () -> pipe("pipeline"));
+            throwsIae("'run' doppio", () -> pipe("pipeline a\nstep s\nrun x\nrun y\n"));
+            throwsIae("timeout non valido", () -> pipe("pipeline a\ntimeout abc\n"));
+        });
+        test("runner: comandi per Windows e Linux", () -> {
+            eq("step.cmd", Runner.scriptName(true), "nome Windows");
+            eq("step.sh", Runner.scriptName(false), "nome Linux");
+            eq("@echo off\r\nx\n", Runner.scriptText(true, "x"), "testo Windows");
+            eq("x\n", Runner.scriptText(false, "x"), "testo Linux");
+            eq(List.of("cmd.exe", "/d", "/c", "s"), Runner.command(true, Path.of("s")), "comando Windows");
+            eq(List.of("sh", "s"), Runner.command(false, Path.of("s")), "comando Linux");
+        });
+        test("runner: ambiente ripulito, variabili ammesse e assenti", () -> {
+            java.util.Map<String, String> env = new java.util.HashMap<>(java.util.Map.of("Path", "/bin", "SEGRETO", "x"));
+            Runner.sanitize(env, "/t");
+            eq("/bin", env.get("PATH"), "PATH conservato");
+            check(!env.containsKey("SEGRETO") && !env.containsKey("JAVA_HOME"), "solo variabili ammesse");
+            eq("/t", env.get("HOME"), "HOME nella cartella temporanea");
+        });
+        test("runner: timeout della pipeline tra uno step e l'altro", () -> {
+            Path src = tmp(), runs = tmp();
+            // il tempo residuo e in secondi interi per difetto: con timeout 1 vale 0 gia al primo step
+            Runner.Result r = Runner.run(pipe("pipeline t\ntimeout 1\nstep a\nrun echo mai\n"), src, runs);
+            check(!r.ok() && r.status().contains("timeout della pipeline"), r.status());
+            check(Files.readString(r.runDir().resolve("log.txt")).contains("== timeout della pipeline"), "log");
+            rm(src);
+            rm(runs);
+        });
+        test("runner: thread interrotto durante uno step", () -> {
+            Path src = tmp(), runs = tmp();
+            String attesa = System.getProperty("os.name").toLowerCase().contains("win") ? "ping -n 6 127.0.0.1 > nul" : "sleep 5";
+            Runner.Result[] out = new Runner.Result[1];
+            Thread t = new Thread(() -> {
+                try {
+                    out[0] = Runner.run(pipe("pipeline t\nstep s\nrun " + attesa + "\n"), src, runs);
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            t.start();
+            Thread.sleep(1500);
+            t.interrupt();
+            t.join();
+            check(out[0] != null && out[0].status().contains("interrotto"), String.valueOf(out[0]));
+            rm(src);
+        });
+        test("runner: artefatto fuori dalla cartella e cartelle escluse", () -> {
+            Path src = tmp(), runs = tmp();
+            Files.createDirectories(src.resolve("out"));
+            Files.writeString(src.resolve("out/x"), "no");
+            Files.createDirectories(src.resolve("sub"));
+            Files.writeString(src.resolve("sub/y"), "si");
+            Runner.Result r = Runner.run(new Pipeline("t", 60, List.of(new Pipeline.Step("s", "echo x", 0)), List.of("../fuori")), src, runs);
+            check(!r.ok() && r.status().contains("mancante"), r.status());
+            check(!Files.exists(r.runDir().resolve("work/out")) && Files.exists(r.runDir().resolve("work/sub/y")), "copia con esclusioni");
+            rm(src);
+            rm(runs);
+        });
+        test("runner: i collegamenti simbolici non vengono copiati", () -> {
+            Path src = tmp(), runs = tmp();
+            Files.writeString(src.resolve("vero"), "v");
+            try {
+                Files.createSymbolicLink(src.resolve("link"), src.resolve("vero"));
+            } catch (IOException | UnsupportedOperationException e) {
+                System.out.println("       (collegamenti simbolici non creabili qui: caso verificato altrove)");
+            }
+            Runner.Result r = Runner.run(pipe("pipeline t\nstep s\nrun echo x\n"), src, runs);
+            check(r.ok() && !Files.exists(r.runDir().resolve("work/link")), r.status());
+            rm(src);
+            rm(runs);
+        });
+        test("runner: verify rileva righe non valide, percorsi e file mancanti", () -> {
+            Path run = tmp();
+            Files.createDirectories(run.resolve("artifacts"));
+            Files.writeString(run.resolve("manifest.sha256"), "senza-separatore\nabc  ../fuori\nabc  manca.txt\n");
+            List<String> bad = Runner.verify(run);
+            eq(3, bad.size(), "tre anomalie");
+            check(bad.get(0).startsWith("riga non valida") && bad.get(1).startsWith("percorso non ammesso") && bad.get(2).startsWith("mancante"), bad.toString());
+            rm(run);
+        });
+        test("qualità: cartella vuota, testo, commenti e cartelle escluse", () -> {
+            Path d = tmp();
+            Quality.Report vuoto = Quality.analyze(d);
+            eq(0.0, vuoto.duplicationPercent(), "nessun codice");
+            check(vuoto.toText().startsWith("TOTALE file 0"), vuoto.toText());
+            Files.createDirectories(d.resolve("node_modules"));
+            Files.writeString(d.resolve("node_modules/x.js"), "var a;\n");
+            Files.writeString(d.resolve("nota.txt"), "testo\n");
+            Files.writeString(d.resolve("s.py"), "# c\nx = 1 if y else 2\n");
+            Files.writeString(d.resolve("t.js"), "/* a */\n/* b\nmezzo\nc */\n// d\nlet q = 1; # non e commento in js\n");
+            Files.writeString(d.resolve("u.rs"), "fn main() {}\n");
+            Quality.Report r = Quality.analyze(d);
+            eq(3, r.files().size(), "solo sorgenti riconosciuti fuori dalle cartelle escluse");
+            Quality.FileMetrics py = r.files().get(0);
+            eq(1, py.comment(), "commento con #");
+            eq(2, py.complexity(), "if");
+            Quality.FileMetrics js = r.files().get(1);
+            eq(5, js.comment(), "commenti a blocco e riga");
+            eq(1, js.code(), "una riga di codice");
+            String t = r.toText();
+            check(t.contains("s.py") && t.contains("TOTALE file 3"), t);
+            check(r.toJson().contains("\"path\":\"s.py\""), "json");
+            check(Quality.analyze(d).files().size() == 3, "ripetibile");
+            Files.writeString(d.resolve("noext"), "x\n");
+            check(Quality.analyze(d).files().size() == 3, "file senza estensione ignorato");
+            String json = new Quality.Report(List.of(new Quality.FileMetrics("a\"b\\c.py", 1, 1, 0, 0, 1, 0))).toJson();
+            check(json.contains("a\\\"b\\\\c.py"), "escape nel json: " + json);
+            rm(d);
+        });
+        test("qualità: finestre troppo corte non contano come duplicati", () -> {
+            Path d = tmp();
+            Files.writeString(d.resolve("A.java"), "a;\nb;\nc;\nd;\ne;\nf;\n");
+            Files.writeString(d.resolve("B.java"), "a;\nb;\nc;\nd;\ne;\nf;\n");
+            Quality.Report r = Quality.analyze(d);
+            eq(0, r.files().get(0).duplicated(), "A");
+            eq(0, r.files().get(1).duplicated(), "B");
+            rm(d);
+        });
+        test("cli: errori, quality, uso errato e I/O", () -> {
+            eq(0, Main.run(new String[] {"-h"}), "-h");
+            eq(2, Main.run(new String[] {}), "senza argomenti");
+            eq(2, Main.run(new String[] {"verify"}), "verify senza cartella");
+            eq(2, Main.run(new String[] {"run", "--dir", "."}), "run senza pipeline");
+            eq(1, Main.run(new String[] {"run", "/non/esiste.cantiere"}), "pipeline illeggibile");
+            Path d = tmp();
+            Files.writeString(d.resolve("A.java"), "class A {}\n");
+            eq(0, Main.run(new String[] {"quality", d.toString()}), "quality testo");
+            eq(0, Main.run(new String[] {"quality", "--json", d.toString()}), "quality json");
+            Path p = d.resolve("p.cantiere");
+            Path fuori = tmp();
+            Files.writeString(p, "pipeline x\nstep s\nrun exit 1\n");
+            eq(1, Main.run(new String[] {"run", p.toString(), "--dir", d.toString(), "--out", fuori.toString()}), "pipeline fallita");
+            eq(2, Main.run(new String[] {"run", p.toString(), "--out"}), "opzione senza valore");
+            Path manomesso = tmp();
+            Files.writeString(manomesso.resolve("manifest.sha256"), "x\n");
+            eq(1, Main.run(new String[] {"verify", manomesso.toString()}), "verify negativo");
+            rm(d);
+            rm(fuori);
+            rm(manomesso);
+        });
 
         System.out.println(passed + " passati, " + failed + " falliti");
         System.exit(failed == 0 ? 0 : 1);
