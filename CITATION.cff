@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Se usi questo software, citalo come segue."
+type: software
+title: "Cantiere"
+abstract: "Integrazione continua e qualità del codice: pipeline in formato proprio, esecutore locale isolato in cartella, artefatti con hash SHA-256, metriche di qualità."
+version: 0.1.0
+date-released: "2026-10-31"
+authors:
+  - given-names: Alessandro
+    family-names: Maule
+    alias: Light
+repository-code: "https://github.com/LightYagami28/cantiere"
+keywords:
+  - "integrazione continua"
+  - "CI"
+  - "qualità del codice"
