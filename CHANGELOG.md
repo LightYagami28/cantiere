@@ -1,5 +1,22 @@
 # Changelog
 
+Tutte le modifiche rilevanti sono qui, nel formato di [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/).
+
+## [Non rilasciato]
+
+### Aggiunto
+- Analisi SonarQube Cloud in CI con copertura JaCoCo 0.8.16 (checksum verificato).
+- File di progetto: ROADMAP, FAQ, ARCHITECTURE, TROUBLESHOOTING, GLOSSARY, ADR, AUTHORS, ACKNOWLEDGMENTS, CITATION.cff, THIRD_PARTY_NOTICES, VERSION, Makefile, dev container, modelli per le Discussions, etichette e loro sincronizzazione.
+
+### Modificato
+- SPEC aggiornata e verificabile contro il codice (2026-11-11).
+- Dependabot: controllo settimanale, massimo 5 PR aperte, cooldown di 7 giorni.
+
+### Corretto
+- Dopo il timeout o l'interruzione si attende l'uscita dei processi uccisi, così il log torna libero.
+- L'interruzione di uno step chiude anche i processi figli; comando, script e ambiente per sistema operativo sono collaudabili.
+- Test estesi a runner, timeout e interruzione, qualità, riga di comando.
+
 ## 0.1.0 - 2026-10-31
 Primo nucleo funzionante.
 - Formato pipeline `.cantiere` e relativo lettore con errori per riga.
