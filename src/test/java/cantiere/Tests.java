@@ -225,7 +225,7 @@ public final class Tests {
         });
         test("runner: thread interrotto durante uno step", () -> {
             Path src = tmp(), runs = tmp();
-            String attesa = System.getProperty("os.name").toLowerCase().contains("win") ? "ping -n 6 127.0.0.1 > nul" : "sleep 5";
+            String attesa = "java -cp \"" + cp + "\" cantiere.Tests sleep";
             Runner.Result[] out = new Runner.Result[1];
             Thread t = new Thread(() -> {
                 try {
