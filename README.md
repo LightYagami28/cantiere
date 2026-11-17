@@ -66,3 +66,7 @@ sicurezza obbligatorio), Bastione (prove di build riproducibili).
 
 ## Licenza
 Proprietaria, tutti i diritti riservati a Light. Vedi `LICENSE`.
+
+## Documentazione
+
+[Indice documentazione](docs/README.md).
