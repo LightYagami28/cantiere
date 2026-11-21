@@ -1,4 +1,5 @@
 # Cantiere
+![CI](https://github.com/LightYagami28/cantiere/actions/workflows/ci.yml/badge.svg) ![License](https://img.shields.io/github/license/LightYagami28/cantiere) ![Stars](https://img.shields.io/github/stars/LightYagami28/cantiere)
 
 Sistema proprietario di **integrazione continua e qualità del codice** di Light:
 sostituisce GitHub Actions e SonarQube Cloud. Codice tutto nostro (solo JDK), per Windows,
