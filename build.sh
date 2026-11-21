@@ -1,7 +1,7 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Copyright (c) Light (Alessandro Maule). Tutti i diritti riservati. Software proprietario.
 # Uso: ./build.sh [build|test|all]   (solo JDK: javac e jar)
-set -eu
+set -Eeuo pipefail
 cd "$(dirname "$0")"
 target="${1:-all}"
 
