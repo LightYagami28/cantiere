@@ -178,6 +178,27 @@ public final class Tests {
             check(r.toJson().contains("\"duplicated\":6"), "json");
             rm(d);
         });
+        test("qualità: soglie e codice d'uscita", () -> {
+            Path d = tmp();
+            Files.writeString(d.resolve("A.java"), "class A {\n  void f(int x) {\n"
+                    + "    if (x > 0 && x < 9) { return; }\n  }\n}\n");
+            Quality.Report r = Quality.analyze(d);
+            check(r.violazioni(Quality.Soglie.NESSUNA).isEmpty(), "nessuna soglia");
+            check(r.violazioni(new Quality.Soglie(2, 99, 100)).size() == 1, "soglia righe");
+            check(r.violazioni(new Quality.Soglie(99, 2, 100)).size() == 1, "soglia complessità");
+            List<String> v = r.violazioni(new Quality.Soglie(2, 2, 100));
+            check(v.size() == 2 && v.get(0).contains("A.java"), "violazioni: " + v);
+            try {
+                new Quality.Soglie(-1, 0, 100);
+                check(false, "soglia negativa accettata");
+            } catch (IllegalArgumentException e) {
+                check(e.getMessage().contains("intervallo"), e.getMessage());
+            }
+            eq(0, Main.run(new String[] {"quality", d.toString()}), "quality senza soglie");
+            eq(1, Main.run(new String[] {"quality", d.toString(), "--max-code", "2"}), "quality con soglia superata");
+            eq(2, Main.run(new String[] {"quality", d.toString(), "--max-code", "x"}), "soglia non numerica");
+            rm(d);
+        });
         test("cli: help, versione, uso errato", () -> {
             eq(0, Main.run(new String[] {"--help"}), "help");
             eq(0, Main.run(new String[] {"--version"}), "versione");
