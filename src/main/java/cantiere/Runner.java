@@ -10,7 +10,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.Objects;
 import java.util.stream.Stream;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Esecutore locale. Copia i sorgenti in una cartella di lavoro dedicata, esegue gli step
@@ -18,6 +21,8 @@ import java.util.stream.Stream;
  * Limite noto: isola per cartella e ambiente, non per utente o risorse (vedi SPEC.md).
  */
 public final class Runner {
+    private static final Logger LOGGER = Logger.getLogger(Runner.class.getName());
+
     public record Result(Path runDir, boolean ok, String status) {}
 
     private static final Set<String> SKIP = Set.of(".git", ".cantiere", "out");
@@ -27,6 +32,9 @@ public final class Runner {
     private Runner() {}
 
     public static Result run(Pipeline p, Path source, Path runsRoot) throws IOException {
+        Objects.requireNonNull(p, "pipeline");
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(runsRoot, "runsRoot");
         String id = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS"));
         Path runDir = runsRoot.resolve(id).toAbsolutePath();
         Path work = runDir.resolve("work");
