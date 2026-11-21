@@ -1,7 +1,9 @@
 # Sicurezza
 
+[![Telegram: @LightYagami28](https://img.shields.io/badge/Telegram-%40LightYagami28-2AABEE?logo=telegram&logoColor=white)](https://t.me/lightyagami28)
+
 ## Segnalazioni
-Software proprietario di Light. Segnala le vulnerabilità in privato al titolare (maule2703@gmail.com), senza aprire issue pubbliche.
+Software proprietario di Light. Segnala le vulnerabilità in privato al titolare ([@LightYagami28](https://t.me/lightyagami28) o [developer@lightyagami.dev](mailto:developer@lightyagami.dev)), senza aprire issue pubbliche.
 
 ## Stato del nucleo 0.1.0
 - Gli step sono comandi di shell scritti dall'autore della pipeline: **eseguire solo pipeline di cui ti fidi**. L'isolamento di 0.1.0 è per cartella e ambiente, non è una sandbox.
