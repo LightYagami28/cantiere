@@ -5,9 +5,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /** Riga di comando di Cantiere. */
 public final class Main {
+    private static final Logger LOGGER = Logger.getLogger(Main.class.getName());
     static final String VERSION = "0.1.0";
 
     static final String HELP = """
@@ -18,8 +22,9 @@ public final class Main {
                   Esegue la pipeline in una cartella isolata. Default: --dir . --out .cantiere/runs
               cantiere verify <cartella-run>
                   Ricalcola gli hash SHA-256 degli artefatti e li confronta col manifest.
-              cantiere quality [<cartella>] [--json]
-                  Metriche: righe, complessità approssimata, duplicazioni.
+              cantiere quality [<cartella>] [--json] [--max-code N] [--max-complexita N] [--max-duplicazione P]
+                  Metriche: righe, complessità approssimata, duplicazioni. Con le soglie,
+                  esce 1 se vengono superate (i dettagli vanno su stderr).
               cantiere --help | --version
 
             Codici d'uscita: 0 ok, 1 pipeline fallita o verifica negativa, 2 uso errato.
@@ -59,6 +64,7 @@ public final class Main {
             System.err.println("errore: " + e.getMessage());
             return 2;
         } catch (IOException e) {
+            LOGGER.log(Level.FINE, "errore di I/O", e);
             System.err.println("errore di I/O: " + e);
             return 1;
         }
@@ -89,9 +95,38 @@ public final class Main {
     }
 
     private static int cmdQuality(List<String> a) throws IOException {
-        String dir = a.stream().filter(s -> !s.startsWith("--")).findFirst().orElse(".");
+        String dir = ".";
+        List<String> conValore = List.of("--max-code", "--max-complexita", "--max-duplicazione");
+        for (int i = 0; i < a.size(); i++) {
+            if (conValore.contains(a.get(i))) { i++; continue; }
+            if (!a.get(i).startsWith("--")) { dir = a.get(i); break; }
+        }
         Quality.Report r = Quality.analyze(Path.of(dir));
         System.out.print(a.contains("--json") ? r.toJson() + "\n" : r.toText());
-        return 0;
+        Quality.Soglie soglie = new Quality.Soglie(intOpt(a, "--max-code", 0),
+                intOpt(a, "--max-complexita", 0), doubleOpt(a, "--max-duplicazione", 100.0));
+        List<String> v = r.violazioni(soglie);
+        v.forEach(System.err::println);
+        return v.isEmpty() ? 0 : 1;
+    }
+
+    private static int intOpt(List<String> a, String name, int def) {
+        String v = opt(a, name, null);
+        if (v == null) return def;
+        try {
+            return Integer.parseInt(v);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(name + " vuole un intero: " + v);
+        }
+    }
+
+    private static double doubleOpt(List<String> a, String name, double def) {
+        String v = opt(a, name, null);
+        if (v == null) return def;
+        try {
+            return Double.parseDouble(v);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(name + " vuole un numero: " + v);
+        }
     }
 }
