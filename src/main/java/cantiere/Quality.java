@@ -12,6 +12,21 @@ import java.util.stream.Stream;
 public final class Quality {
     public record FileMetrics(String path, int lines, int code, int comment, int blank, int complexity, int duplicated) {}
 
+    /**
+     * Soglie di qualità usate per il controllo con codice d'uscita. Zero disabilita il limite
+     * sul conteggio; per la duplicazione il valore 100 equivale a «nessun limite».
+     */
+    public record Soglie(int maxRigheCodice, int maxComplessita, double maxDuplicazionePercent) {
+        public static final Soglie NESSUNA = new Soglie(0, 0, 100.0);
+
+        public Soglie {
+            if (maxRigheCodice < 0 || maxComplessita < 0
+                    || maxDuplicazionePercent < 0 || maxDuplicazionePercent > 100) {
+                throw new IllegalArgumentException("soglie fuori intervallo");
+            }
+        }
+    }
+
     public record Report(List<FileMetrics> files) {
         public int sum(java.util.function.ToIntFunction<FileMetrics> f) {
             return files.stream().mapToInt(f).sum();
@@ -21,6 +36,25 @@ public final class Quality {
         public double duplicationPercent() {
             int code = sum(FileMetrics::code);
             return code == 0 ? 0 : 100.0 * sum(FileMetrics::duplicated) / code;
+        }
+
+        /** Violazioni delle soglie: lista vuota quando il progetto è conforme. */
+        public List<String> violazioni(Soglie s) {
+            Objects.requireNonNull(s, "soglie");
+            List<String> v = new ArrayList<>();
+            for (FileMetrics m : files) {
+                if (s.maxRigheCodice() > 0 && m.code() > s.maxRigheCodice()) {
+                    v.add(m.path() + ": righe di codice " + m.code() + " > " + s.maxRigheCodice());
+                }
+                if (s.maxComplessita() > 0 && m.complexity() > s.maxComplessita()) {
+                    v.add(m.path() + ": complessità " + m.complexity() + " > " + s.maxComplessita());
+                }
+            }
+            if (duplicationPercent() > s.maxDuplicazionePercent()) {
+                v.add("duplicazione " + String.format(Locale.ROOT, "%.2f", duplicationPercent())
+                        + "% > " + s.maxDuplicazionePercent() + "%");
+            }
+            return List.copyOf(v);
         }
 
         public String toText() {
