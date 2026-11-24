@@ -323,6 +323,8 @@ public final class Tests {
             check(Quality.analyze(d).files().size() == 3, "file senza estensione ignorato");
             String json = new Quality.Report(List.of(new Quality.FileMetrics("a\"b\\c.py", 1, 1, 0, 0, 1, 0))).toJson();
             check(json.contains("a\\\"b\\\\c.py"), "escape nel json: " + json);
+            String jsonCtrl = new Quality.Report(List.of(new Quality.FileMetrics("a\nb\tc.py", 1, 1, 0, 0, 1, 0))).toJson();
+            check(jsonCtrl.contains("a\\nb\\tc.py"), "escape controlli nel json: " + jsonCtrl);
             rm(d);
         });
         test("qualità: finestre troppo corte non contano come duplicati", () -> {
