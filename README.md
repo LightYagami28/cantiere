@@ -1,5 +1,5 @@
 # Cantiere
-![License](https://img.shields.io/github/license/LightYagami28/cantiere) ![Stars](https://img.shields.io/github/stars/LightYagami28/cantiere) ![Versione](https://img.shields.io/badge/versione-0.1.0-blue)
+![Linguaggio](https://img.shields.io/badge/Linguaggio-Java-b07219) ![Licenza](https://img.shields.io/badge/Licenza-Proprietaria-red) ![Versione](https://img.shields.io/badge/Versione-0.1.0-blue)
 
 Sistema proprietario di **integrazione continua e qualità del codice** di Light:
 sostituisce GitHub Actions e SonarQube Cloud. Codice tutto nostro (solo JDK), per Windows,
