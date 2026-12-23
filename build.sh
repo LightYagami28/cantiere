@@ -8,7 +8,8 @@ target="${1:-all}"
 build() {
   rm -rf out/classes
   mkdir -p out/classes
-  javac --release 25 -Xlint:all -Werror -encoding UTF-8 -d out/classes $(find src/main/java -name '*.java')
+  mapfile -t MAIN_SRC < <(find src/main/java -name '*.java')
+  javac --release 25 -Xlint:all -Werror -encoding UTF-8 -d out/classes "${MAIN_SRC[@]}"
   jar --create --file out/cantiere.jar --main-class cantiere.Main -C out/classes .
   echo "creato out/cantiere.jar"
 }
@@ -16,7 +17,8 @@ build() {
 tests() {
   rm -rf out/test-classes
   mkdir -p out/test-classes
-  javac --release 25 -Xlint:all -Werror -encoding UTF-8 -cp out/classes -d out/test-classes $(find src/test/java -name '*.java')
+  mapfile -t TEST_SRC < <(find src/test/java -name '*.java')
+  javac --release 25 -Xlint:all -Werror -encoding UTF-8 -cp out/classes -d out/test-classes "${TEST_SRC[@]}"
   case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) sep=';' ;; *) sep=':' ;; esac
   java -cp "out/test-classes${sep}out/classes" cantiere.Tests
 }
