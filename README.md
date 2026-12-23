@@ -1,5 +1,5 @@
 # Cantiere
-![License](https://img.shields.io/github/license/LightYagami28/cantiere) ![Stars](https://img.shields.io/github/stars/LightYagami28/cantiere)
+![License](https://img.shields.io/github/license/LightYagami28/cantiere) ![Stars](https://img.shields.io/github/stars/LightYagami28/cantiere) ![Versione](https://img.shields.io/badge/versione-0.1.0-blue)
 
 Sistema proprietario di **integrazione continua e qualità del codice** di Light:
 sostituisce GitHub Actions e SonarQube Cloud. Codice tutto nostro (solo JDK), per Windows,
@@ -66,6 +66,14 @@ sicurezza obbligatorio), Bastione (prove di build riproducibili).
 
 ## Altri documenti
 [ROADMAP.md](ROADMAP.md), [FAQ.md](FAQ.md), [ARCHITECTURE.md](ARCHITECTURE.md), [TROUBLESHOOTING.md](TROUBLESHOOTING.md), [GLOSSARY.md](GLOSSARY.md), [docs/adr/](docs/adr/README.md), [SUPPORT.md](SUPPORT.md), [AUTHORS.md](AUTHORS.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Con `make` (vedi `Makefile`) si richiamano gli stessi script di build e test.
+
+## Contribuire
+
+Vedi [CONTRIBUTING.md](CONTRIBUTING.md) e il [codice di comportamento](CODE_OF_CONDUCT.md): branch dedicato, commit firmati GPG, build e test verdi prima della pull request.
+
+## Sicurezza
+
+Per una vulnerabilità non aprire una issue pubblica: segui [SECURITY.md](SECURITY.md).
 
 ## Licenza
 Proprietaria, tutti i diritti riservati a Light. Vedi `LICENSE`.

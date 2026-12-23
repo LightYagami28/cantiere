@@ -5,10 +5,12 @@ Tutte le modifiche rilevanti sono qui, nel formato di [Keep a Changelog](https:/
 ## [Non rilasciato]
 
 ### Aggiunto
+- Modello di issue per richieste di funzionalità in `.github/ISSUE_TEMPLATE/`.
 - Analisi SonarQube Cloud in CI con copertura JaCoCo 0.8.16 (checksum verificato).
 - File di progetto: ROADMAP, FAQ, ARCHITECTURE, TROUBLESHOOTING, GLOSSARY, ADR, AUTHORS, ACKNOWLEDGMENTS, CITATION.cff, THIRD_PARTY_NOTICES, VERSION, Makefile, dev container, modelli per le Discussions, etichette e loro sincronizzazione.
 
 ### Modificato
+- README: badge della versione e sezioni per contribuire e per la sicurezza.
 - SPEC aggiornata e verificabile contro il codice (2026-11-11).
 - Dependabot: controllo settimanale, massimo 5 PR aperte, cooldown di 7 giorni.
 
