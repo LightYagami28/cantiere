@@ -9,10 +9,14 @@ function Invoke-Native([scriptblock]$Cmd) {
     if ($LASTEXITCODE -ne 0) { throw "comando fallito (codice $LASTEXITCODE)" }
 }
 
-function Remove-Dir([string]$Path) {
+function Remove-Dir {
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string]$Path)
     if (Test-Path -LiteralPath $Path -PathType Container) {
-        Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
-        if (Test-Path -LiteralPath $Path) { throw "impossibile rimuovere $Path" }
+        if ($PSCmdlet.ShouldProcess($Path, 'Rimuovi cartella')) {
+            Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
+            if (Test-Path -LiteralPath $Path) { throw "impossibile rimuovere $Path" }
+        }
     }
 }
 
@@ -22,7 +26,7 @@ function Build {
     $src = (Get-ChildItem src/main/java -Recurse -Filter *.java).FullName
     Invoke-Native { javac --release 25 -Xlint:all -Werror -encoding UTF-8 -d out/classes $src }
     Invoke-Native { jar --create --file out/cantiere.jar --main-class cantiere.Main -C out/classes . }
-    Write-Host 'creato out/cantiere.jar'
+    Write-Output 'creato out/cantiere.jar'
 }
 
 function Test {
