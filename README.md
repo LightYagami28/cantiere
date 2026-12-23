@@ -17,6 +17,8 @@ JDK 25 (Temurin 25.0.5 LTS provato). Nessuna libreria di terzi, nessun Gradle/Ma
 ```
 ./build.sh          # Linux, macOS, Git Bash
 ./build.ps1         # Windows
+./build.ps1 build   # solo compilazione
+./build.ps1 test    # compilazione e test
 ```
 Compila in `out/classes`, crea `out/cantiere.jar` e lancia i test.
 
@@ -67,7 +69,5 @@ sicurezza obbligatorio), Bastione (prove di build riproducibili).
 
 ## Licenza
 Proprietaria, tutti i diritti riservati a Light. Vedi `LICENSE`.
-
-## Documentazione
 
 [Indice documentazione](docs/README.md).
