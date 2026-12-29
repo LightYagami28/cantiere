@@ -106,10 +106,23 @@ public final class Runner {
 
     /** Uccide il processo e i suoi discendenti e aspetta che siano usciti (i file di log tornano liberi). */
     private static void killTree(Process proc) {
-        List<ProcessHandle> tree = new ArrayList<>(proc.descendants().toList());
-        tree.add(proc.toHandle());
+        // Raccoglie i discendenti in modo ricorsivo (il processo puo' spawnare figli in ritardo).
+        List<ProcessHandle> tree = new ArrayList<>();
+        collectDescendants(proc.toHandle(), tree);
         tree.forEach(ProcessHandle::destroyForcibly);
-        tree.forEach(h -> h.onExit().join());
+        for (ProcessHandle h : tree) {
+            try { h.onExit().get(10, TimeUnit.SECONDS); } catch (Exception ignored) { }
+        }
+        // Su Windows il rilascio degli handle (directory di lavoro incluse) puo' essere ritardato.
+        try { Thread.sleep(2000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
+    private static void collectDescendants(ProcessHandle h, List<ProcessHandle> acc) {
+        for (ProcessHandle c : h.children().toList()) {
+            collectDescendants(c, acc);
+            acc.add(c);
+        }
+        acc.add(h);
     }
 
     /** Copia gli artefatti in artifacts/ e scrive manifest.sha256 ("hash  percorso", ordinato). */
